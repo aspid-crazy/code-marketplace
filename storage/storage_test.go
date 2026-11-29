@@ -16,6 +16,7 @@ import (
 	"sort"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -361,7 +362,7 @@ func testManifest(t *testing.T, factory storageFactory) {
 				if f.expectedManifest != nil {
 					f.expectedManifest(test.expected)
 				}
-				require.Equal(t, test.expected, manifest)
+				require.Equal(t, test.expected, withoutDates(manifest))
 			}
 		})
 	}
@@ -370,6 +371,15 @@ func testManifest(t *testing.T, factory storageFactory) {
 type extension struct {
 	manifest *storage.VSIXManifest
 	versions []storage.Version
+}
+
+// withoutDates copies a manifest without the storage dates, which depend on
+// when the test wrote its files; testLocalDates covers them.
+func withoutDates(manifest *storage.VSIXManifest) *storage.VSIXManifest {
+	copied := *manifest
+	copied.Added = time.Time{}
+	copied.FirstAdded = time.Time{}
+	return &copied
 }
 
 func testWalkExtensions(t *testing.T, factory storageFactory) {
@@ -431,7 +441,7 @@ func testWalkExtensions(t *testing.T, factory storageFactory) {
 			got := []extension{}
 			err := f.storage.WalkExtensions(context.Background(), func(manifest *storage.VSIXManifest, versions []storage.Version) error {
 				got = append(got, extension{
-					manifest: manifest,
+					manifest: withoutDates(manifest),
 					versions: versions,
 				})
 				if test.run != nil {

@@ -31,6 +31,10 @@ type VSIXManifest struct {
 	}
 	Dependencies []string
 	Assets       VSIXAssets
+	// Added is when this version arrived in storage; FirstAdded is the same for
+	// the oldest stored version. Zero when the storage cannot tell.
+	Added      time.Time `xml:"-"`
+	FirstAdded time.Time `xml:"-"`
 }
 
 // VSIXManifest implement XMLManifest.PackageManifest.Metadata.

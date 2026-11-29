@@ -82,6 +82,12 @@ func (s *Local) list(ctx context.Context) []extension {
 				s.logger.Error(ctx, "Unable to read extension manifest", slog.Error(err))
 				continue
 			}
+			manifest.FirstAdded = manifest.Added
+			for _, version := range versions[1:] {
+				if added := s.added(publisher, name, version); !added.IsZero() && (manifest.FirstAdded.IsZero() || added.Before(manifest.FirstAdded)) {
+					manifest.FirstAdded = added
+				}
+			}
 
 			list = append(list, extension{
 				manifest,
@@ -186,8 +192,19 @@ func (s *Local) Manifest(ctx context.Context, publisher, name string, version Ve
 		Path:        fmt.Sprintf("%s.vsix", ExtensionVSIXNameFromManifest(manifest)),
 		Addressable: "true",
 	})
+	manifest.Added = s.added(publisher, name, version)
 
 	return manifest, nil
+}
+
+// added is when a version was unpacked into storage: the modification time of
+// its manifest, which AddExtension writes and nothing rewrites afterwards.
+func (s *Local) added(publisher, name string, version Version) time.Time {
+	info, err := os.Stat(filepath.Join(s.extdir, publisher, name, version.String(), "extension.vsixmanifest"))
+	if err != nil {
+		return time.Time{}
+	}
+	return info.ModTime().UTC()
 }
 
 func (s *Local) RemoveExtension(ctx context.Context, publisher, name string, version Version) error {

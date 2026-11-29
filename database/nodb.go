@@ -345,8 +345,8 @@ func (db *NoDB) getVersions(ctx context.Context, ext *noDBExtension, flags Flag,
 		}
 
 		version := ExtVersion{
-			Version: storageVer,
-			// LastUpdated:    time.Now(), // TODO: Use modified time?
+			Version:     storageVer,
+			LastUpdated: manifest.Added,
 		}
 
 		if flags&IncludeFiles != 0 {
@@ -428,11 +428,11 @@ func convertManifestToExtension(manifest *storage.VSIXManifest) *noDBExtension {
 				// There is not actually a separate display name field for publishers.
 				DisplayName: manifest.Metadata.Identity.Publisher,
 			},
-			Tags: strings.Split(manifest.Metadata.Tags, ","),
-			// ReleaseDate:   time.Now(), // TODO: Use creation time?
-			// PublishedDate: time.Now(), // TODO: Use creation time?
-			// LastUpdated:   time.Now(), // TODO: Use modified time?
-			Categories: strings.Split(manifest.Metadata.Categories, ","),
+			Tags:          strings.Split(manifest.Metadata.Tags, ","),
+			ReleaseDate:   manifest.FirstAdded,
+			PublishedDate: manifest.FirstAdded,
+			LastUpdated:   manifest.Added,
+			Categories:    strings.Split(manifest.Metadata.Categories, ","),
 			Flags:      manifest.Metadata.GalleryFlags,
 		},
 	}
